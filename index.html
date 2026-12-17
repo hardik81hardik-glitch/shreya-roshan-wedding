@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fff8f8">
+<title>Shreya & Roshan — Wedding Invitation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="music-control"><button id="musicBtn" aria-label="Play background music">♫ <span>Play music</span></button><audio id="bgMusic" loop src="assets/music/wedding-music.mp3"></audio></div>
+
+<section class="cover" id="cover">
+  <div class="cover-flower flower-a">✿</div><div class="cover-flower flower-b">❀</div>
+  <div class="envelope-wrap">
+    <p class="eyebrow">A JOYFUL CELEBRATION OF LOVE</p>
+    <div class="envelope" id="envelope" role="button" tabindex="0" aria-label="Open wedding invitation">
+      <div class="env-back"></div><div class="env-letter"><span class="cross">✝</span><small>YOU ARE INVITED TO CELEBRATE</small><strong>Shreya <i>&</i> Roshan</strong><small>18 JANUARY 2027 · ANAND, INDIA</small></div>
+      <div class="env-front"></div><div class="env-flap"></div><div class="wax">S ♥ R</div>
+    </div>
+    <p class="tap">Tap the invitation to open</p>
+    <button class="open-btn" id="openBtn">Open invitation</button>
+  </div>
+</section>
+
+<main id="invitation" class="hidden">
+<header class="hero section">
+  <div class="sprig">❀　✝　❀</div>
+  <p class="eyebrow">TOGETHER WITH THEIR FAMILIES</p>
+  <h1>Shreya <span>&</span><br>Roshan</h1>
+  <p class="hero-sub">invite you to share in the joy<br>of their wedding celebration</p>
+  <div class="rule"></div>
+  <p class="date">MONDAY · 18 JANUARY 2027</p>
+  <p class="place">Anand, Gujarat, India</p>
+  <a class="button" href="#details">View celebration details</a>
+</header>
+
+<section class="verse section">
+  <div class="ornament">✿</div>
+  <p class="eyebrow">A PROMISE OF LOVE</p>
+  <blockquote>“And now these three remain: faith, hope and love. But the greatest of these is love.”</blockquote>
+  <p class="verse-ref">1 CORINTHIANS 13:13</p>
+</section>
+
+<section class="countdown section">
+  <p class="eyebrow">THE COUNTDOWN BEGINS</p><h2>Until we say “I do”</h2>
+  <div class="timer">
+    <div><strong id="days">---</strong><span>Days</span></div>
+    <div><strong id="hours">--</strong><span>Hours</span></div>
+    <div><strong id="minutes">--</strong><span>Minutes</span></div>
+    <div><strong id="seconds">--</strong><span>Seconds</span></div>
+  </div>
+</section>
+
+<section class="details section" id="details">
+  <p class="eyebrow">THE WEDDING DAY</p><h2>With God's grace<br>and your blessings</h2>
+  <div class="event-card">
+    <div class="event-icon">✝</div><p class="eyebrow">HOLY MATRIMONY</p>
+    <h3>Wedding Ceremony</h3>
+    <p>St. Xavier Church<br>Chavdapura, Anand, India</p>
+    <p class="muted">18 January 2027</p>
+    <a class="text-link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=St.+Xavier+Church+Chavdapura+Anand+Gujarat+India">Get directions ↗</a>
+  </div>
+  <p class="small-note">Please confirm the ceremony time and venue details with the families before sharing the invitation.</p>
+</section>
+
+<section class="gallery section">
+  <p class="eyebrow">A LITTLE LOOK AT US</p><h2>Our moments</h2>
+  <p class="muted">Add your favourite photographs to the gallery below.</p>
+  <div class="photos">
+    <figure><img src="assets/photos/photo-1.jpg" alt="Shreya and Roshan photo one"><figcaption>Our story</figcaption></figure>
+    <figure><img src="assets/photos/photo-2.jpg" alt="Shreya and Roshan photo two"><figcaption>Favourite memories</figcaption></figure>
+    <figure><img src="assets/photos/photo-3.jpg" alt="Shreya and Roshan photo three"><figcaption>Forever begins</figcaption></figure>
+  </div>
+</section>
+
+<section class="rsvp section">
+  <p class="eyebrow">KINDLY REPLY</p><h2>Will you join us?</h2>
+  <p class="muted">We would be delighted to celebrate with you.</p>
+  <form id="rsvpForm">
+    <label>Your name<input required name="name" placeholder="Full name"></label>
+    <label>Will you attend?
+      <select name="attendance" required><option value="">Please choose</option><option>Joyfully accepts</option><option>Regretfully declines</option></select>
+    </label>
+    <label>Number of guests<input type="number" name="guests" min="1" max="10" value="1"></label>
+    <label>Message (optional)<textarea name="message" rows="3" placeholder="A note for the couple"></textarea></label>
+    <button class="button" type="submit">Prepare my RSVP</button>
+    <p class="form-note" id="rsvpMessage">This starter version prepares an email on your device. See README to connect a free Google Form for collecting replies online.</p>
+  </form>
+</section>
+
+<section class="blessings section">
+  <p class="eyebrow">WITH LOVE & PRAYERS</p><h2>Send your blessings</h2>
+  <p class="muted">Your warm wishes will mean so much to us.</p>
+  <form id="blessingForm">
+    <input required name="guest" placeholder="Your name" aria-label="Your name">
+    <textarea required name="blessing" rows="3" placeholder="Write your blessing..." aria-label="Your blessing"></textarea>
+    <button class="button button-outline" type="submit">Prepare blessing</button>
+    <p class="form-note" id="blessingMessage">Connect a Google Form to receive blessings online (instructions in README).</p>
+  </form>
+</section>
+
+<footer><div class="footer-flower">❀</div><h2>Shreya <span>&</span> Roshan</h2><p>Rooted in faith, united in love.</p><p class="footer-date">18 · 01 · 2027</p><small>Made with love for our special day</small></footer>
+</main>
+<script src="script.js"></script>
+</body></html>
