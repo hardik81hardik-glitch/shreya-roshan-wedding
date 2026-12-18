@@ -270,20 +270,18 @@ body.cinematic .music{top:auto;bottom:max(14px,env(safe-area-inset-bottom));righ
 .blessing-card time{font-size:.81rem;color:#796c58;white-space:nowrap}
 .blessing-empty{padding:23px 20px;background:#fffdfa;border:1px dashed #d9c7a3;border-radius:12px;color:#756451;text-align:center;line-height:1.6;font-size:.94rem}
 
-/* Rose-petal touches: a decorative layer that never intercepts input. */
-.wedding-touch-trail{position:fixed;inset:0;overflow:hidden;pointer-events:none!important;z-index:999;contain:strict}
-.wedding-touch-particle{position:absolute;pointer-events:none!important;top:0;left:0;transform-origin:center;will-change:transform,opacity;animation:touchPetalFly var(--life,850ms) cubic-bezier(.16,.67,.36,1) both}
-.wedding-touch-particle.rose-touch{width:var(--size);height:calc(var(--size)*1.36);margin-left:calc(var(--size)*-.5);margin-top:calc(var(--size)*-.68);border-radius:75% 35% 68% 36%;background:radial-gradient(ellipse at 26% 21%,#f88b9d 0%,#d74b66 33%,#9a1c3c 72%,#681329 100%);box-shadow:inset 1px 0 3px #ffd6dc55,0 2px 5px #5f17332c}
-.wedding-touch-particle.rose-touch:nth-child(3n){background:radial-gradient(ellipse at 24% 22%,#ffbed1 0%,#e05c78 35%,#ad3652 72%,#72162b 100%)}
-.wedding-touch-particle.gold-touch{width:var(--size);height:var(--size);margin-left:calc(var(--size)*-.5);margin-top:calc(var(--size)*-.5);background:linear-gradient(135deg,#fff9d5 15%,#ffe3a0 35%,#b98735 88%);clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);filter:drop-shadow(0 0 3px #edc87799)}
-@keyframes touchPetalFly{
- 0%{opacity:0;transform:translate3d(var(--x),var(--y),0) rotate(var(--start)) scale(.35)}
- 12%{opacity:.98}
- 36%{opacity:.92;transform:translate3d(calc(var(--x) + var(--dx)*.55),calc(var(--y) + var(--dy)*.60),0) rotate(calc(var(--start) + 50deg)) scale(1)}
- 78%{opacity:.65}
- 100%{opacity:0;transform:translate3d(calc(var(--x) + var(--dx)),calc(var(--y) + var(--dy) + 45px),0) rotate(var(--end)) scale(.25)}
+/* Safari-safe touch feedback, separate from the scrolling invitation. */
+.wedding-touch-trail{position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden;pointer-events:none!important;z-index:9999;isolation:isolate}
+.wedding-touch-particle{position:absolute;display:block;pointer-events:none!important;transform-origin:center;opacity:1;will-change:transform,opacity;animation:weddingTouchFly var(--life,1100ms) cubic-bezier(.18,.56,.35,1) both}
+.wedding-touch-particle.rose-touch{width:var(--size);height:var(--size);border-radius:78% 32% 70% 35%;background:radial-gradient(ellipse at 25% 22%,#ffb7c3 0%,#d33b59 30%,#9b1635 62%,#651022 100%);box-shadow:inset 1px 0 3px #ffd6dc70,0 2px 5px #5f173355}
+.wedding-touch-particle.gold-touch{width:var(--size);height:var(--size);background:linear-gradient(135deg,#fff9d5 10%,#f5ce72 40%,#ab7625 90%);-webkit-clip-path:polygon(50% 0,64% 37%,100% 50%,64% 63%,50% 100%,36% 63%,0 50%,36% 37%);clip-path:polygon(50% 0,64% 37%,100% 50%,64% 63%,50% 100%,36% 63%,0 50%,36% 37%)}
+@keyframes weddingTouchFly{
+ 0%{opacity:1;transform:translate(-50%,-50%) rotate(var(--start)) scale(.85)}
+ 65%{opacity:.95}
+ 100%{opacity:0;transform:translate(var(--end-x),var(--end-y)) rotate(var(--end)) scale(.42)}
 }
-@media(prefers-reduced-motion:reduce){.wedding-touch-trail{display:none!important}}
+/* Reduced Motion keeps the direct visual response, without moving particles. */
+.wedding-touch-particle.still-touch{animation:none!important;transition:none!important;opacity:1;transform:translate(-50%,-50%) rotate(var(--start));will-change:auto}
 
 </style>
 </head>
@@ -679,74 +677,71 @@ document.querySelectorAll(".nav a").forEach(a=>a.addEventListener("click",()=>{d
 })();
 
 
-// Native touch and pointer events; no preventDefault, so swipes still scroll.
+// Native touch plus pointer fallback for Safari, Android, and desktop.
 (function initWeddingTouchTrail(){
  const preference=window.matchMedia("(prefers-reduced-motion: reduce)");
  const layer=document.createElement("div");
- layer.className="wedding-touch-trail";
- layer.setAttribute("aria-hidden","true");
+ layer.className="wedding-touch-trail";layer.setAttribute("aria-hidden","true");
  document.body.appendChild(layer);
- let lastMove=0,lastX=0,lastY=0,activeTouchId=null,activePen=false;
- const maxParticles=60;
+ let lastMove=-Infinity,lastX=0,lastY=0,lastTap=-Infinity,tapX=0,tapY=0,activeTouchId=null,activeTouchPointer=null,activePen=false;
  const rand=(a,b)=>a+Math.random()*(b-a);
  function particle(x,y,kind,burst){
-  if(preference.matches || document.hidden) return;
-  while(layer.childElementCount>=maxParticles) layer.firstElementChild.remove();
-  const node=document.createElement("span");
-  const gold=kind==="gold";
-  node.className="wedding-touch-particle "+(gold?"gold-touch":"rose-touch");
-  const angle=rand(0,2*Math.PI),distance=burst?rand(32,110):rand(14,66);
-  const dx=Math.cos(angle)*distance,dy=Math.sin(angle)*distance-12;
-  const start=rand(-75,75),life=gold?rand(650,900):rand(850,1250);
-  const vars={"--x":x.toFixed(1)+"px","--y":y.toFixed(1)+"px","--dx":dx.toFixed(1)+"px","--dy":dy.toFixed(1)+"px","--size":(gold?rand(9,16):rand(13,24)).toFixed(1)+"px","--start":start.toFixed(1)+"deg","--end":(start+rand(100,230)*(Math.random()>.5?1:-1)).toFixed(1)+"deg","--life":Math.round(life)+"ms"};
+  while(layer.childElementCount>=60)layer.firstElementChild.remove();
+  const still=preference.matches, gold=kind==="gold", node=document.createElement("span");
+  node.className="wedding-touch-particle "+(gold?"gold-touch":"rose-touch")+(still?" still-touch":"");
+  const angle=rand(0,Math.PI*2),distance=still?rand(15,burst?36:22):burst?rand(30,94):rand(20,52);
+  const dx=Math.cos(angle)*distance,dy=Math.sin(angle)*distance;
+  const size=gold?rand(12,20):rand(19,29),rotation=rand(-70,70);
+  const life=still?850:gold?rand(1050,1450):rand(1250,1750);
+  const px=x+(still?dx:rand(-13,13)),py=y+(still?dy:rand(-13,13));
+  node.style.left=Math.max(0,Math.min(window.innerWidth,px))+"px";
+  node.style.top=Math.max(0,Math.min(window.innerHeight,py))+"px";
+  const vars={"--size":size+"px","--start":rotation+"deg","--end":(rotation+rand(-130,130))+"deg","--end-x":(dx-size/2)+"px","--end-y":(dy+30-size/2)+"px","--life":Math.round(life)+"ms"};
   Object.keys(vars).forEach(key=>node.style.setProperty(key,vars[key]));
   const remove=()=>node.remove();
-  node.addEventListener("animationend",remove,{once:true});
-  layer.appendChild(node);
-  // Safari may skip animationend when a tab is backgrounded.
-  setTimeout(remove,Math.ceil(life)+250);
+  node.addEventListener("animationend",remove,{once:true});layer.appendChild(node);
+  setTimeout(remove,Math.round(life)+120);
  }
  function tap(x,y){
-  if(preference.matches||!Number.isFinite(x)||!Number.isFinite(y))return;
-  for(let i=0;i<6;i++)particle(x+rand(-6,6),y+rand(-6,6),"rose",true);
-  for(let i=0;i<4;i++)particle(x+rand(-9,9),y+rand(-9,9),"gold",true);
-  lastMove=performance.now();lastX=x;lastY=y;
+  if(!Number.isFinite(x)||!Number.isFinite(y))return;
+  const now=performance.now();
+  if(now-lastTap<100&&Math.hypot(x-tapX,y-tapY)<18)return;
+  lastTap=now;tapX=x;tapY=y;lastMove=now;lastX=x;lastY=y;
+  const still=preference.matches;
+  for(let i=0;i<(still?3:6);i++)particle(x,y,"rose",true);
+  for(let i=0;i<(still?2:4);i++)particle(x,y,"gold",true);
  }
  function move(x,y){
-  if(preference.matches||!Number.isFinite(x)||!Number.isFinite(y))return;
-  const now=performance.now();
-  if(now-lastMove<65||Math.hypot(x-lastX,y-lastY)<14)return;
+  if(!Number.isFinite(x)||!Number.isFinite(y))return;
+  const now=performance.now(),still=preference.matches;
+  if(now-lastMove<(still?145:55)||Math.hypot(x-lastX,y-lastY)<(still?25:12))return;
   lastMove=now;lastX=x;lastY=y;
-  particle(x,y,"rose",false);particle(x,y,Math.random()<.65?"gold":"rose",false);
+  particle(x,y,"rose",false);if(!still||Math.random()>.45)particle(x,y,"gold",false);
  }
- const passiveCapture={passive:true,capture:true};
- // Touch events continue to provide finger coordinates while Safari scrolls.
- document.addEventListener("touchstart",event=>{
-  if(event.touches.length!==1){activeTouchId=null;return;}
-  const touch=event.changedTouches[0];
-  if(!touch)return;
-  activeTouchId=touch.identifier;tap(touch.clientX,touch.clientY);
- },passiveCapture);
- document.addEventListener("touchmove",event=>{
-  if(activeTouchId===null||event.touches.length!==1)return;
-  for(const touch of event.touches) if(touch.identifier===activeTouchId){move(touch.clientX,touch.clientY);break;}
- },passiveCapture);
- const endTouch=event=>{for(const touch of event.changedTouches){if(touch.identifier===activeTouchId)activeTouchId=null;}};
- document.addEventListener("touchend",endTouch,passiveCapture);
- document.addEventListener("touchcancel",endTouch,passiveCapture);
- // Avoid duplicate emissions on phones; pointer events handle mouse and pen.
- document.addEventListener("pointerdown",event=>{
-  if(event.pointerType==="touch"||event.button!==0)return;
-  activePen=event.pointerType==="pen";tap(event.clientX,event.clientY);
- },passiveCapture);
- document.addEventListener("pointermove",event=>{
-  if(event.pointerType==="touch")return;
-  if(event.pointerType==="mouse"||activePen)move(event.clientX,event.clientY);
- },passiveCapture);
- const endPen=()=>{activePen=false;};
- document.addEventListener("pointerup",endPen,passiveCapture);
- document.addEventListener("pointercancel",endPen,passiveCapture);
- document.addEventListener("visibilitychange",()=>{if(document.hidden){layer.replaceChildren();activeTouchId=null;activePen=false;}});
+ const options={passive:true,capture:true};
+ // Both event families are supported; shared throttling prevents duplicate bursts.
+ document.addEventListener("touchstart",e=>{
+  if(e.touches.length!==1){activeTouchId=null;return;}
+  const t=e.changedTouches[0];if(!t)return;
+  activeTouchId=t.identifier;tap(t.clientX,t.clientY);
+ },options);
+ document.addEventListener("touchmove",e=>{
+  if(activeTouchId===null||e.touches.length!==1)return;
+  for(let i=0;i<e.touches.length;i++){const t=e.touches[i];if(t.identifier===activeTouchId){move(t.clientX,t.clientY);break;}}
+ },options);
+ const endTouch=e=>{for(let i=0;i<e.changedTouches.length;i++)if(e.changedTouches[i].identifier===activeTouchId)activeTouchId=null;};
+ document.addEventListener("touchend",endTouch,options);document.addEventListener("touchcancel",endTouch,options);
+ document.addEventListener("pointerdown",e=>{
+  if(e.pointerType==="touch"){if(e.isPrimary!==false){activeTouchPointer=e.pointerId;tap(e.clientX,e.clientY);}return;}
+  if(e.button!==0)return;activePen=e.pointerType==="pen";tap(e.clientX,e.clientY);
+ },options);
+ document.addEventListener("pointermove",e=>{
+  if(e.pointerType==="touch"){if(e.pointerId===activeTouchPointer)move(e.clientX,e.clientY);return;}
+  if(e.pointerType==="mouse"||activePen)move(e.clientX,e.clientY);
+ },options);
+ const endPointer=e=>{if(e.pointerId===activeTouchPointer)activeTouchPointer=null;activePen=false;};
+ document.addEventListener("pointerup",endPointer,options);document.addEventListener("pointercancel",endPointer,options);
+ document.addEventListener("visibilitychange",()=>{if(document.hidden){while(layer.firstElementChild)layer.firstElementChild.remove();activeTouchId=null;activeTouchPointer=null;activePen=false;}});
 })();
 
 </script>
